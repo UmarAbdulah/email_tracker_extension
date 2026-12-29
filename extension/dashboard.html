@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FloeAI Mail Tracker – Dashboard</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <div class="page">
+    <header>
+      <img src="icons/icon48.png" alt="">
+      <h1>Tracked emails</h1>
+      <span class="muted small" id="updated"></span>
+      <button class="btn" id="refresh">Refresh</button>
+      <button class="btn" id="export">Export CSV</button>
+      <button class="btn ghost" id="settings">Settings</button>
+    </header>
+
+    <div id="banner" class="banner hidden"></div>
+
+    <div class="cards">
+      <div class="card"><span>Tracked emails</span><b id="c-tracked">–</b></div>
+      <div class="card"><span>Opened emails</span><b id="c-opened">–</b></div>
+      <div class="card"><span>Total opens</span><b id="c-opens">–</b></div>
+      <div class="card"><span>Open rate</span><b id="c-rate">–</b></div>
+      <div class="card"><span>Replied</span><b id="c-replied">–</b></div>
+    </div>
+
+    <div class="tablewrap">
+      <div class="toolbar">
+        <div class="tabs" id="tabs">
+          <button class="tab active" data-f="all">All<b id="n-all"></b></button>
+          <button class="tab" data-f="hot">🔥 Hot<b id="n-hot"></b></button>
+          <button class="tab" data-f="opened">Opened<b id="n-opened"></b></button>
+          <button class="tab" data-f="none">Not opened<b id="n-none"></b></button>
+          <button class="tab" data-f="replied">Replied<b id="n-replied"></b></button>
+        </div>
+        <input type="search" id="q" placeholder="Search subject or recipient">
+      </div>
+      <table>
+        <thead>
+          <tr><th>Email</th><th>Status</th><th>Sent</th><th>Last open</th><th class="num">Opens</th></tr>
+        </thead>
+        <tbody id="rows"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="muted small" style="margin-top:12px">
+      Opens within 60 seconds of sending, and opens by spam scanners, are not counted. Opens from your own browser are blocked.
+      Click a row to see every open.
+    </p>
+  </div>
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>

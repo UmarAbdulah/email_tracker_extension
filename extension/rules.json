@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "flt-px-",
+      "resourceTypes": ["image", "media", "object", "other", "sub_frame", "main_frame", "ping", "xmlhttprequest"]
+    }
+  }
+]

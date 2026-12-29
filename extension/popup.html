@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FloeAI Mail Tracker</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+  <div class="bar">
+    <img src="icons/icon48.png" alt="">
+    <div class="title">FloeAI Mail Tracker<small id="sub">Hostinger Mail</small></div>
+    <label class="switch" title="Track every email you send from Hostinger Mail">
+      <input type="checkbox" id="enabled"><span></span>
+    </label>
+  </div>
+
+  <main>
+    <section id="setup" class="card hidden">
+      <b>Finish setup</b>
+      <p class="muted">Add your tracking server URL and API key so the extension can track your emails.</p>
+      <button class="btn primary" id="open-settings">Open settings</button>
+    </section>
+
+    <section id="main" class="hidden">
+      <div class="stats">
+        <div><b id="s-tracked">–</b><span>Tracked</span></div>
+        <div><b id="s-opened">–</b><span>Opened</span></div>
+        <div><b id="s-rate">–</b><span>Open rate</span></div>
+      </div>
+      <ul class="list" id="list"><li><span class="empty">Loading…</span></li></ul>
+      <p class="note" id="msg"></p>
+
+      <details class="card manual" id="manual">
+        <summary>Track an email manually</summary>
+        <p class="note">Use this if automatic tracking didn't work. Copy the pixel, then paste it at the end of your email before you send.</p>
+        <label class="field" for="m-to">To</label>
+        <input type="text" id="m-to" placeholder="name@company.com">
+        <label class="field" for="m-subject">Subject</label>
+        <input type="text" id="m-subject" placeholder="Email subject">
+        <div class="row" style="margin-top:10px"><button class="btn primary" id="m-copy">Copy tracking pixel</button></div>
+        <p class="note" id="m-msg"></p>
+      </details>
+    </section>
+  </main>
+
+  <div class="bar foot">
+    <button class="btn primary" id="dash">Open dashboard</button>
+    <div class="row">
+      <button class="btn" id="refresh">Refresh</button>
+      <button class="btn ghost" id="settings">Settings</button>
+    </div>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

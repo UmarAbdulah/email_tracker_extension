@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FloeAI Mail Tracker – Settings</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <div class="page narrow">
+    <header>
+      <img src="icons/icon48.png" alt="">
+      <h1>FloeAI Mail Tracker – Settings</h1>
+    </header>
+
+    <div class="card">
+      <label class="field" for="serverUrl">Tracking server URL</label>
+      <input type="url" id="serverUrl" placeholder="https://floeai-mail-tracker.your-name.workers.dev">
+      <div class="note">The address Cloudflare gave you after <code>npx wrangler deploy</code>.</div>
+
+      <label class="field" for="apiKey">API key</label>
+      <input type="password" id="apiKey" placeholder="The secret you set with: npx wrangler secret put API_KEY" autocomplete="off">
+
+      <label class="field" for="myEmails">Your own email addresses</label>
+      <textarea id="myEmails" rows="2" placeholder="hello@floeai.dev"></textarea>
+      <div class="note">One per line. These are never counted as recipients.</div>
+
+      <label class="field">Options</label>
+      <div class="row" style="justify-content:space-between;margin:6px 0">
+        <span>Track every email I send from Hostinger Mail</span>
+        <label class="switch"><input type="checkbox" id="enabled"><span></span></label>
+      </div>
+      <div class="row" style="justify-content:space-between;margin:6px 0">
+        <span>Desktop notification when an email is opened</span>
+        <label class="switch"><input type="checkbox" id="notify"><span></span></label>
+      </div>
+
+      <div class="row" style="margin-top:16px">
+        <button class="btn primary" id="save">Save</button>
+        <button class="btn" id="test">Test connection</button>
+      </div>
+      <p class="note" id="msg"></p>
+    </div>
+
+    <div class="card help">
+      <b>Check it works (2 minutes)</b>
+      <ol>
+        <li>Turn off any other email tracker (for example Mailcheck), so emails don't get two trackers.</li>
+        <li>Open <a href="https://mail.hostinger.com" target="_blank" rel="noopener">Hostinger Mail</a> and reload the page.</li>
+        <li>Send a test email to your personal Gmail. You should see "Tracking added ✓" at the bottom right.</li>
+        <li>Wait 2 minutes (opens in the first 60 seconds don't count), then open that email on your phone. Within about a minute it shows as opened in the dashboard.</li>
+      </ol>
+      <p class="note">Tip: hold <b>Alt</b> while clicking Send to send one email without tracking.</p>
+    </div>
+  </div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

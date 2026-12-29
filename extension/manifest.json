@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "FloeAI Mail Tracker",
+  "version": "1.1.0",
+  "description": "Free open tracking for emails you send from Hostinger Mail (mail.hostinger.com).",
+  "permissions": ["storage", "alarms", "notifications", "declarativeNetRequest"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://mail.hostinger.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "block_own_pixel_views", "enabled": true, "path": "rules.json" }
+    ]
+  },
+  "action": {
+    "default_title": "FloeAI Mail Tracker",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png" }
+  },
+  "options_page": "options.html",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+}

@@ -1,0 +1,10 @@
+# FloeAI Mail Tracker - Cloudflare Worker settings
+name = "floeai-mail-tracker"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+# The database is created for you the first time you run "npx wrangler deploy".
+# (Wrangler may add a database_id line below by itself - that's fine, keep it.)
+[[d1_databases]]
+binding = "DB"
+database_name = "floeai-mail-tracker"

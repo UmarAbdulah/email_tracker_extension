@@ -17,6 +17,7 @@
 
   const TOKEN = "flt-px-";
   const PX_RE = /flt-px-([A-Za-z0-9_-]{12,64})/;
+  const IS_GMAIL = location.hostname === "mail.google.com";
   const DEFAULTS = { enabled: true, serverUrl: "", apiKey: "", myEmails: ["hello@floeai.dev"], unsentCheckMs: 0 };
   const EMAIL_RE = /[A-Z0-9._%+'-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/gi;
   const SEND_WORD = /(^|[^a-z])send([^a-z]|$)|send(btn|button|email|mail|message)/i;
@@ -32,7 +33,7 @@
   ].join(",");
   // Editors that keep the text in their own model and ignore outside DOM changes.
   // For these the pixel goes in through a paste, never by editing the DOM directly.
-  const VERSION = "1.1.0";
+  const VERSION = "1.3.0";
   const MODEL_ONLY = '[data-slate-editor], .public-DraftEditor-content, [data-contents="true"]';
 
   let settings = { ...DEFAULTS };
@@ -97,6 +98,13 @@
       if (!doc || hooked.has(doc) || !doc.defaultView) return;
       hooked.add(doc);
       doc.defaultView.addEventListener("click", onClick, true);
+      if (IS_GMAIL) {
+        // Gmail fires Send on mouse press, before the click arrives - catch it there.
+        doc.defaultView.addEventListener("pointerdown", onPress, true);
+        doc.defaultView.addEventListener("mousedown", onPress, true);
+        doc.defaultView.addEventListener("pointerup", onRelease, true);
+        doc.defaultView.addEventListener("mouseup", onRelease, true);
+      }
       doc.defaultView.addEventListener("keydown", onKeyDown, true);
       doc.addEventListener("focusin", onFocusIn, true);
     } catch (_) {
@@ -160,14 +168,67 @@
     return now.getTime();
   }
   const seenRows = new Set();
+  // Gmail rows show the people in the thread with their real addresses (span[email]); the subject is the thread's.
+  function gmailRows() {
+    const mine = (settings.myEmails || []).map((x) => String(x).toLowerCase());
+    const out = [];
+    for (const row of document.querySelectorAll("tr.zA")) {
+      const people = [...row.querySelectorAll("span[email]")].map((x) => ({
+        email: String(x.getAttribute("email") || "").toLowerCase(),
+        name: x.getAttribute("name") || x.textContent.trim(),
+      }));
+      const others = people.filter((p) => p.email && !mine.includes(p.email));
+      if (!others.length || others.length === people.length) continue; // need you AND them in the thread
+      const subjEl = row.querySelector(".bog, [data-thread-id] span, .y6 span");
+      const subject = subjEl ? subjEl.textContent.trim() : "";
+      const dateEl = row.querySelector(".xW span[title], td.xW span, span[title][aria-label]");
+      const title = dateEl ? dateEl.getAttribute("title") || "" : "";
+      let at = Date.parse(title.replace(/\s+at\s+/i, " "));
+      if (!Number.isFinite(at)) at = rowTime(dateEl && dateEl.textContent);
+      const key = "g:" + (row.id || subject) + ":" + others.map((p) => p.email).join(",") + ":" + (title || (dateEl && dateEl.textContent));
+      if (!subject || seenRows.has(key)) continue;
+      out.push({ href: key, subject, auto: AUTO_MARK.test(subject), from: others[others.length - 1].name, at, emails: others.map((p) => p.email) });
+    }
+    return out;
+  }
+
+  // When YOU open one of your own tracked emails (e.g. in Gmail's Sent folder), Gmail's image proxy loads the
+  // pixel for you. Tell the server, so those loads are not counted as the recipient opening it.
+  const selfSeen = new Map();
+  function scanSelfViews() {
+    if (!ready()) return;
+    const docs = [document];
+    document.querySelectorAll("iframe").forEach((fr) => {
+      try {
+        if (fr.contentDocument) docs.push(fr.contentDocument);
+      } catch (_) {
+        /* cross-origin */
+      }
+    });
+    const ids = [];
+    const now = Date.now();
+    for (const doc of docs) {
+      if (doc.designMode === "on") continue;
+      for (const img of doc.querySelectorAll('img[src*="flt-px-"]')) {
+        if (img.closest("[contenteditable]")) continue; // a pixel you're composing, not viewing
+        const m = String(img.getAttribute("src") || "").match(PX_RE);
+        if (!m || sessionIds.has(m[1])) continue;
+        if (now - (selfSeen.get(m[1]) || 0) < 60000) continue;
+        selfSeen.set(m[1], now);
+        ids.push(m[1]);
+      }
+    }
+    if (ids.length) sendMsg({ type: "selfview", ids: ids.slice(0, 20) }, 5000);
+  }
+  setInterval(scanSelfViews, 1000);
   let scanning = false;
   async function scanInbox() {
     if (scanning || !ready()) return;
     const rows = [...document.querySelectorAll('[data-qa="message-list-email-row"], [data-qa="message-row"]')].filter(
       (r) => !r.parentElement || !r.parentElement.closest('[data-qa="message-list-email-row"]'),
     );
-    const found = [];
-    for (const row of rows) {
+    const found = IS_GMAIL ? gmailRows() : [];
+    for (const row of IS_GMAIL ? [] : rows) {
       const link = row.querySelector('a[href*="/mailboxes/"]');
       const href = link ? link.getAttribute("href") || "" : "";
       if (!/\/mailboxes\/INBOX\/\d+/i.test(href) || seenRows.has(href)) continue; // only the Inbox, not Sent etc.
@@ -193,7 +254,12 @@
         if (!base) continue;
         const dayEnd = f.at + 24 * 3600 * 1000;
         const match = res.emails
-          .filter((e) => baseSubject(e.subject) === base && e.sentAt <= dayEnd)
+          .filter(
+            (e) =>
+              baseSubject(e.subject) === base &&
+              e.sentAt <= dayEnd &&
+              (!f.emails || f.emails.some((x) => String(e.recipients || "").toLowerCase().includes(x))),
+          )
           .sort((a, b) => b.sentAt - a.sentAt)[0];
         if (!match) continue;
         if (match.replyAt && (!match.replyAuto || f.auto)) continue; // already known
@@ -417,9 +483,9 @@
     root.querySelectorAll("input, textarea").forEach((inp) => {
       if (!inEditor(inp) && !isSubjectInput(inp) && aboveBody(inp) && !inList(inp)) add(inp.value);
     });
-    root.querySelectorAll("[title], [data-email], [data-address], [aria-label], [data-value]").forEach((el) => {
+    root.querySelectorAll("[title], [data-email], [data-address], [aria-label], [data-value], [email], [data-hovercard-id]").forEach((el) => {
       if (inEditor(el) || !aboveBody(el) || inList(el)) return;
-      for (const a of ["title", "data-email", "data-address", "aria-label", "data-value"]) {
+      for (const a of ["title", "data-email", "data-address", "aria-label", "data-value", "email", "data-hovercard-id"]) {
         const v = el.getAttribute(a);
         if (v && v.includes("@")) add(v);
       }
@@ -695,6 +761,7 @@
           recipients: recipientsNow.join(", ") || "(unknown)",
           subject: subjectNow,
           sentAt: Date.now(),
+          source: IS_GMAIL ? "gmail" : "hostinger",
         };
         await sendMsg({ type: "register", email }, 2000);
         tracked = true;
@@ -713,8 +780,66 @@
     }
   }
 
+  /* ---- Gmail: Send reacts to mouse press, so intercept the whole press and replay it after tracking ---- */
+  let swallowBtn = null;
+  let swallowUntil = 0;
+  function pressButton(btn) {
+    const win = btn.ownerDocument.defaultView || window;
+    const r = btn.getBoundingClientRect();
+    const o = { bubbles: true, cancelable: true, composed: true, view: win, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    replaying = true;
+    try {
+      btn.dispatchEvent(new win.MouseEvent("mousedown", { ...o, buttons: 1 }));
+      btn.dispatchEvent(new win.MouseEvent("mouseup", { ...o, buttons: 0 }));
+      btn.dispatchEvent(new win.MouseEvent("click", { ...o, buttons: 0 }));
+    } finally {
+      replaying = false;
+    }
+  }
+  function swallowing(e) {
+    if (!swallowBtn || Date.now() > swallowUntil) return false;
+    const b = asSendButton(realTarget(e));
+    return !!b && (b === swallowBtn || b.contains(swallowBtn) || swallowBtn.contains(b));
+  }
+  function onPress(e) {
+    if (replaying || !e.isTrusted || e.button !== 0) return;
+    if (swallowing(e)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    const btn = asSendButton(realTarget(e));
+    if (!btn || e.altKey) return; // Alt + click = send without tracking
+    if (!ready()) {
+      maybeWarnSetup();
+      return;
+    }
+    const ctx = busy ? null : contextFromButton(btn);
+    if (!busy && !ctx) return; // not a compose window we understand: let Gmail handle it
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    swallowBtn = btn;
+    swallowUntil = Date.now() + 4000;
+    if (busy) return;
+    trackAndSend(ctx, () => {
+      swallowBtn = null;
+      pressButton(btn);
+    });
+  }
+  function onRelease(e) {
+    if (replaying || !e.isTrusted) return;
+    if (swallowing(e)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }
+
   function onClick(e) {
     if (replaying || !e.isTrusted) return;
+    if (IS_GMAIL) {
+      onRelease(e); // handled on press
+      return;
+    }
     const btn = asSendButton(realTarget(e));
     if (!btn) return;
     if (!ready()) {
@@ -768,8 +893,17 @@
       cancelable: true,
       composed: true,
     };
+    let gmailBtn = null;
+    if (IS_GMAIL) {
+      for (let n = parentOf(ed.el), i = 0; n && i < 20 && !gmailBtn; i++, n = parentOf(n)) gmailBtn = findSendIn(n);
+      if (!gmailBtn) return; // can't find this compose window's Send button: let Gmail send as usual
+    }
     e.preventDefault();
     e.stopImmediatePropagation();
+    if (gmailBtn) {
+      trackAndSend({ root: widenRoot(rootFromEditor(ed)), editor: ed }, () => pressButton(gmailBtn));
+      return;
+    }
     // Re-fire the same shortcut afterwards, so Hostinger Mail behaves exactly as it normally would.
     trackAndSend({ root: widenRoot(rootFromEditor(ed)), editor: ed }, () => {
       replaying = true;
@@ -793,8 +927,8 @@
       const host = document.createElement("div");
       host.style.cssText = "position:fixed;z-index:2147483647;right:20px;bottom:20px;";
       const sh = host.attachShadow({ mode: "open" });
-      const bg = kind === "ok" ? "#065f46" : "#92400e";
-      sh.innerHTML = `<style>.t{font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:${bg};color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:340px}</style><div class="t" role="status"></div>`;
+      const bg = kind === "ok" ? "#34d399" : "#fbbf24";
+      sh.innerHTML = `<style>.t{position:relative;overflow:hidden;font:600 13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(135deg,#15172f,#24204d);color:#f1f2ff;padding:12px 16px 13px 36px;border:1px solid rgba(255,255,255,.14);border-radius:14px;box-shadow:0 14px 36px -8px rgba(30,20,80,.55);max-width:340px;animation:in .45s cubic-bezier(.34,1.56,.64,1) both}.t::before{content:"";position:absolute;left:16px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:${bg};box-shadow:0 0 10px ${bg}}.t::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#6366f1,#ec4899,${bg});transform-origin:left;animation:bar ${kind === "ok" ? 2.5 : 6}s linear both}@keyframes in{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}@keyframes bar{to{transform:scaleX(0)}}@media (prefers-reduced-motion:reduce){.t,.t::after{animation:none}}</style><div class="t" role="status"></div>`;
       sh.querySelector(".t").textContent = "FloeAI · " + msg;
       document.documentElement.appendChild(host);
       setTimeout(() => host.remove(), kind === "ok" ? 2500 : 6000);

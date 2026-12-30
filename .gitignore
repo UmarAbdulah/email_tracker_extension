@@ -1,11 +1,8 @@
-cat > .gitignore << 'EOF'
 node_modules/
-**/node_modules/
-.env
-.env.*
-!.env.example
-.DS_Store
 .wrangler/
-dist/
-build/
-EOF
+.dev.vars
+*.sql.bak
+backup*.sql
+*.csv
+extension/_metadata/
+.DS_Store

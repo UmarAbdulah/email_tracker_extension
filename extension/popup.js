@@ -1,4 +1,4 @@
-import { api, getSettings, setSettings, isConfigured, statusOf, timeAgo, escapeHtml, stats, newId, pixelUrl, pixelHtml } from "./api.js";
+import { api, getSettings, setSettings, isConfigured, statusOf, timeAgo, escapeHtml, stats, newId, pixelUrl, pixelHtml, sourceTag } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -43,7 +43,7 @@ async function load() {
             const st = statusOf(e);
             const when = e.lastOpenAt ? "opened " + timeAgo(e.lastOpenAt) : "sent " + timeAgo(e.sentAt);
             return `<li>
-              <div class="subj" title="${escapeHtml(e.subject)}">${escapeHtml(e.subject || "(no subject)")}</div>
+              <div class="subj" title="${escapeHtml(e.subject)}">${escapeHtml(e.subject || "(no subject)")}${sourceTag(e)}</div>
               <div><span class="chip ${st.key}">${escapeHtml(st.label)}</span></div>
               <div class="to" title="${escapeHtml(e.recipients)}">${escapeHtml(e.recipients)}</div>
               <div class="when">${escapeHtml(when)}</div>

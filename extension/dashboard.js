@@ -4,12 +4,30 @@ const $ = (id) => document.getElementById(id);
 let emails = [];
 let filter = "all";
 let open = null; // id of the expanded row
+let account = "hostinger"; // "hostinger" (business) or "gmail" (personal)
 
 async function init() {
   $("refresh").onclick = load;
   $("settings").onclick = () => chrome.runtime.openOptionsPage();
   $("export").onclick = exportCsv;
   $("q").addEventListener("input", render);
+  try {
+    account = localStorage.getItem("floeai-acct") === "gmail" ? "gmail" : "hostinger";
+  } catch (_) {
+    /* ignore */
+  }
+  $("acct").addEventListener("click", (e) => {
+    const t = e.target.closest(".acct-tab");
+    if (!t) return;
+    account = t.dataset.a;
+    open = null;
+    try {
+      localStorage.setItem("floeai-acct", account);
+    } catch (_) {
+      /* ignore */
+    }
+    render();
+  });
   $("tabs").addEventListener("click", (e) => {
     const t = e.target.closest(".tab");
     if (!t) return;
@@ -59,9 +77,15 @@ async function load() {
   }
 }
 
+// Emails of the chosen tab: Hostinger (business) or Gmail (personal). The cards follow this too.
+const acctOf = (e) => (e.source === "gmail" ? "gmail" : "hostinger");
+function inAccount() {
+  return emails.filter((e) => acctOf(e) === account);
+}
+
 function visible() {
   const q = $("q").value.trim().toLowerCase();
-  return emails.filter((e) => {
+  return inAccount().filter((e) => {
     if (filter === "hot" && !e.hot) return false;
     if (filter === "opened" && !(e.opens > 0)) return false;
     if (filter === "none" && e.opens > 0) return false;
@@ -72,7 +96,11 @@ function visible() {
 }
 
 function render() {
-  const st = stats(emails);
+  document.querySelectorAll(".acct-tab").forEach((x) => x.classList.toggle("active", x.dataset.a === account));
+  $("a-hostinger").textContent = emails.filter((e) => acctOf(e) === "hostinger").length;
+  $("a-gmail").textContent = emails.filter((e) => acctOf(e) === "gmail").length;
+  const pool = inAccount();
+  const st = stats(pool);
   $("c-tracked").textContent = st.tracked;
   $("c-opened").textContent = st.opened;
   $("c-opens").textContent = st.totalOpens;
@@ -82,11 +110,11 @@ function render() {
   $("n-opened").textContent = st.opened;
   $("n-none").textContent = st.tracked - st.opened;
   $("c-replied").textContent = st.replied;
-  $("n-replied").textContent = emails.filter((e) => e.replyAt).length;
+  $("n-replied").textContent = pool.filter((e) => e.replyAt).length;
 
   const list = visible();
   if (!list.length) {
-    $("rows").innerHTML = `<tr><td colspan="5" class="muted">${emails.length ? "Nothing matches this filter." : "No tracked emails yet. Send one from Hostinger Mail."}</td></tr>`;
+    $("rows").innerHTML = `<tr><td colspan="5" class="muted">${pool.length ? "Nothing matches this filter." : (account === "gmail" ? "No tracked Gmail emails yet." : "No tracked Hostinger emails yet.")}</td></tr>`;
     return;
   }
   $("rows").innerHTML = list
@@ -130,7 +158,7 @@ async function loadDetail(id) {
           .map(
             (o) => `<li class="${o.auto ? "auto" : ""}"><span class="t">${escapeHtml(fmtDateTime(o.at))}</span>
               <span>${escapeHtml([o.place, o.client].filter(Boolean).join(" · ") || "Unknown device")}</span>
-              ${o.auto ? '<span class="small">(automatic scan – not counted)</span>' : ""}</li>`,
+              ${o.auto ? '<span class="small">(' + (o.self ? "your own view" : "automatic scan") + ' – not counted)</span>' : ""}</li>`,
           )
           .join("")
       : `<li class="muted">No opens yet.</li>`;

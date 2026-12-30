@@ -69,6 +69,12 @@ export function pixelHtml(url) {
   return `<img src="${safe}" width="1" height="1" alt="" border="0" style="width:1px;height:1px;border:0;">`;
 }
 
+export function sourceTag(e) {
+  return e.source === "gmail"
+    ? '<span class="tag src gmail" title="Sent from Gmail (personal)">Gmail</span>'
+    : '<span class="tag src biz" title="Sent from Hostinger (business)">Hostinger</span>';
+}
+
 export function statusOf(e) {
   if (e.replyAt && !e.replyAuto) return { key: "replied", label: "Replied ✓" };
   if (e.hot) return { key: "hot", label: `🔥 ${e.opens} opens` };
@@ -114,8 +120,9 @@ export function stats(emails) {
 }
 
 export function toCSV(emails) {
-  const head = ["Subject", "Recipients", "Sent", "Status", "Opens", "Last open", "Last open place", "Last open device", "Reply", "Reply date"];
+  const head = ["Account", "Subject", "Recipients", "Sent", "Status", "Opens", "Last open", "Last open place", "Last open device", "Reply", "Reply date"];
   const rows = emails.map((e) => [
+    e.source === "gmail" ? "Gmail (personal)" : "Hostinger (business)",
     e.subject,
     e.recipients,
     fmtDateTime(e.sentAt),

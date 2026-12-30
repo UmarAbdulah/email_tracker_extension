@@ -37,6 +37,13 @@ async function handle(msg) {
       return replyTargets();
     case "reply":
       return markReply(msg.reply);
+    case "selfview":
+      try {
+        await api("/api/selfview", { method: "POST", body: { ids: msg.ids || [] } });
+      } catch (_) {
+        /* ignore */
+      }
+      return { ok: true };
     case "tick":
       await tick();
       return { ok: true };
@@ -77,6 +84,7 @@ async function replyTargets() {
   targetsCache = res.emails.map((e) => ({
     id: e.id,
     subject: e.subject,
+    recipients: e.recipients,
     sentAt: e.sentAt,
     replyAt: e.replyAt,
     replyAuto: e.replyAuto,

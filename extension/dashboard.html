@@ -2,28 +2,54 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FloeAI Mail Tracker – Dashboard</title>
   <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
   <div class="page">
     <header>
-      <img src="icons/icon48.png" alt="">
-      <h1>Tracked emails</h1>
-      <span class="muted small" id="updated"></span>
-      <button class="btn" id="refresh">Refresh</button>
-      <button class="btn" id="export">Export CSV</button>
-      <button class="btn ghost" id="settings">Settings</button>
+      <span class="logo"><img src="icons/icon48.png" alt=""></span>
+      <div class="titles">
+        <h1>Tracked emails</h1>
+        <span class="muted small" id="updated"></span>
+      </div>
+      <div class="actions">
+        <button class="btn" id="refresh">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16m0 4v-4h-4"/></svg>Refresh</button>
+        <button class="btn primary" id="export">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.500-4.500M12 15l-4.500-4.500M5 20h14"/></svg>Export CSV</button>
+        <button class="btn ghost" id="settings">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
+      </div>
     </header>
 
     <div id="banner" class="banner hidden"></div>
 
+    <div class="acct-tabs" id="acct">
+      <button class="acct-tab" data-a="hostinger">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.500"/><path d="M9 7V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500V7M3 12.500h18"/></svg>Hostinger <span>business</span><b id="a-hostinger"></b></button>
+      <button class="acct-tab" data-a="gmail">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="m4 7 8 6 8-6"/></svg>Gmail <span>personal</span><b id="a-gmail"></b></button>
+    </div>
+
     <div class="cards">
-      <div class="card"><span>Tracked emails</span><b id="c-tracked">–</b></div>
-      <div class="card"><span>Opened emails</span><b id="c-opened">–</b></div>
-      <div class="card"><span>Total opens</span><b id="c-opens">–</b></div>
-      <div class="card"><span>Open rate</span><b id="c-rate">–</b></div>
-      <div class="card"><span>Replied</span><b id="c-replied">–</b></div>
+      <div class="card k-tracked">
+        <i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.500 13.500M21 3l-6.500 18-4-7.500L3 9.500z"/></svg></i>
+        <span>Tracked emails</span><b id="c-tracked">–</b></div>
+      <div class="card k-opened">
+        <i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v8.500A1.500 1.500 0 0 0 4.500 20h15a1.500 1.500 0 0 0 1.500-1.500V10l-9-6.500zM3.500 10.500 12 16l8.500-5.500"/></svg></i>
+        <span>Opened emails</span><b id="c-opened">–</b></div>
+      <div class="card k-opens">
+        <i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg></i>
+        <span>Total opens</span><b id="c-opens">–</b></div>
+      <div class="card k-rate">
+        <i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8m0 0h-5.500M21 7v5.500"/></svg></i>
+        <span>Open rate</span><b id="c-rate">–</b></div>
+      <div class="card k-replied">
+        <i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 6 4 11.500 9.500 17M4 11.500h10a6 6 0 0 1 6 6V19"/></svg></i>
+        <span>Replied</span><b id="c-replied">–</b></div>
     </div>
 
     <div class="tablewrap">
@@ -35,7 +61,10 @@
           <button class="tab" data-f="none">Not opened<b id="n-none"></b></button>
           <button class="tab" data-f="replied">Replied<b id="n-replied"></b></button>
         </div>
-        <input type="search" id="q" placeholder="Search subject or recipient">
+        <label class="search">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg>
+          <input type="search" id="q" placeholder="Search subject or recipient">
+        </label>
       </div>
       <table>
         <thead>
@@ -44,7 +73,7 @@
         <tbody id="rows"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
       </table>
     </div>
-    <p class="muted small" style="margin-top:12px">
+    <p class="muted small footnote">
       Opens within 60 seconds of sending, and opens by spam scanners, are not counted. Opens from your own browser are blocked.
       Click a row to see every open.
     </p>

@@ -2,56 +2,116 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FloeAI Mail Tracker – Settings</title>
   <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="options.css">
 </head>
 <body>
-  <div class="page narrow">
-    <header>
-      <img src="icons/icon48.png" alt="">
-      <h1>FloeAI Mail Tracker – Settings</h1>
+  <main class="page narrow">
+    <header class="hero">
+      <div class="logo" aria-hidden="true">
+        <span class="ring"></span>
+        <span class="ring"></span>
+        <span class="orbit"><i></i></span>
+        <svg class="mark" viewBox="0 0 64 64">
+          <defs>
+            <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#6366f1"/>
+              <stop offset=".55" stop-color="#8b5cf6"/>
+              <stop offset="1" stop-color="#ec4899"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="18" fill="url(#logoGrad)"/>
+          <rect x="13" y="18" width="38" height="27" rx="5" fill="#fff"/>
+          <path d="M15 22l17 13 17-13" fill="none" stroke="#7c6cf2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="47" cy="46" r="10" fill="#10b981" stroke="#fff" stroke-width="2.5"/>
+          <path class="tick" d="M42.5 46l3 3 6-6" pathLength="1" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h1><span class="brand">FloeAI Mail Tracker</span> <span class="sub">– Settings</span></h1>
     </header>
 
-    <div class="card">
-      <label class="field" for="serverUrl">Tracking server URL</label>
-      <input type="url" id="serverUrl" placeholder="https://floeai-mail-tracker.your-name.workers.dev">
-      <div class="note">The address Cloudflare gave you after <code>npx wrangler deploy</code>.</div>
+    <div class="form">
+      <section class="card section" style="--i:1" aria-labelledby="h-conn">
+        <div class="section-head">
+          <span class="icon cool" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+          </span>
+          <h2 id="h-conn">Connection</h2>
+        </div>
 
-      <label class="field" for="apiKey">API key</label>
-      <input type="password" id="apiKey" placeholder="The secret you set with: npx wrangler secret put API_KEY" autocomplete="off">
+        <label class="field" for="serverUrl">Tracking server URL</label>
+        <input type="url" id="serverUrl" placeholder="https://floeai-mail-tracker.your-name.workers.dev">
+        <div class="note">The address Cloudflare gave you after <code>npx wrangler deploy</code>.</div>
 
-      <label class="field" for="myEmails">Your own email addresses</label>
-      <textarea id="myEmails" rows="2" placeholder="hello@floeai.dev"></textarea>
-      <div class="note">One per line. These are never counted as recipients.</div>
+        <label class="field" for="apiKey">API key</label>
+        <input type="password" id="apiKey" placeholder="Your API key secret" autocomplete="off">
+        <div class="note">The secret you set with: <code>npx wrangler secret put API_KEY</code></div>
+      </section>
 
-      <label class="field">Options</label>
-      <div class="row" style="justify-content:space-between;margin:6px 0">
-        <span>Track every email I send from Hostinger Mail</span>
-        <label class="switch"><input type="checkbox" id="enabled"><span></span></label>
+      <section class="card section" style="--i:2" aria-labelledby="h-addr">
+        <div class="section-head">
+          <span class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>
+          </span>
+          <h2 id="h-addr">Your addresses</h2>
+        </div>
+
+        <label class="field" for="myEmails">Your own email addresses</label>
+        <textarea id="myEmails" rows="2" placeholder="hello@floeai.dev"></textarea>
+        <div class="note">One per line: your Hostinger address <b>and</b> your Gmail address. These are never counted as recipients.</div>
+      </section>
+
+      <section class="card section" style="--i:3" aria-labelledby="h-pref">
+        <div class="section-head">
+          <span class="icon warm" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg>
+          </span>
+          <h2 id="h-pref">Preferences</h2>
+        </div>
+
+        <label class="tile" for="enabled">
+          <span class="tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </span>
+          <span class="tile-text">Track every email I send from Hostinger Mail and Gmail</span>
+          <span class="switch"><input type="checkbox" id="enabled"><span></span></span>
+        </label>
+        <label class="tile" for="notify">
+          <span class="tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+          </span>
+          <span class="tile-text">Desktop notification when an email is opened</span>
+          <span class="switch"><input type="checkbox" id="notify"><span></span></span>
+        </label>
+      </section>
+
+      <div class="dock" style="--i:4">
+        <div class="actions">
+          <button class="btn primary" id="save">Save</button>
+          <button class="btn" id="test">Test connection</button>
+        </div>
+        <p class="note" id="msg" role="status"></p>
       </div>
-      <div class="row" style="justify-content:space-between;margin:6px 0">
-        <span>Desktop notification when an email is opened</span>
-        <label class="switch"><input type="checkbox" id="notify"><span></span></label>
-      </div>
-
-      <div class="row" style="margin-top:16px">
-        <button class="btn primary" id="save">Save</button>
-        <button class="btn" id="test">Test connection</button>
-      </div>
-      <p class="note" id="msg"></p>
     </div>
 
-    <div class="card help">
-      <b>Check it works (2 minutes)</b>
-      <ol>
+    <section class="card help" style="--i:5" aria-labelledby="h-help">
+      <div class="section-head">
+        <span class="icon green" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+        </span>
+        <h2 id="h-help">Check it works (2 minutes)</h2>
+      </div>
+      <ol class="steps">
         <li>Turn off any other email tracker (for example Mailcheck), so emails don't get two trackers.</li>
-        <li>Open <a href="https://mail.hostinger.com" target="_blank" rel="noopener">Hostinger Mail</a> and reload the page.</li>
+        <li>Open <a href="https://mail.hostinger.com" target="_blank" rel="noopener">Hostinger Mail</a> or <a href="https://mail.google.com" target="_blank" rel="noopener">Gmail</a> and reload the page.</li>
         <li>Send a test email to your personal Gmail. You should see "Tracking added ✓" at the bottom right.</li>
         <li>Wait 2 minutes (opens in the first 60 seconds don't count), then open that email on your phone. Within about a minute it shows as opened in the dashboard.</li>
       </ol>
-      <p class="note">Tip: hold <b>Alt</b> while clicking Send to send one email without tracking.</p>
-    </div>
-  </div>
+      <p class="tip">Tip: hold <kbd>Alt</kbd> while clicking Send to send one email without tracking.</p>
+    </section>
+  </main>
   <script type="module" src="options.js"></script>
 </body>
 </html>

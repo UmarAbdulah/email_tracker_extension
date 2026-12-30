@@ -4,18 +4,22 @@
   <meta charset="utf-8">
   <title>FloeAI Mail Tracker</title>
   <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body class="popup">
-  <div class="bar">
-    <img src="icons/icon48.png" alt="">
-    <div class="title">FloeAI Mail Tracker<small id="sub">Hostinger Mail</small></div>
+  <header class="bar hero">
+    <span class="logo"><img src="icons/icon48.png" alt=""></span>
+    <div class="title"><span class="brand">FloeAI Mail Tracker</span><small id="sub">Hostinger Mail</small></div>
     <label class="switch" title="Track every email you send from Hostinger Mail">
-      <input type="checkbox" id="enabled"><span></span>
+      <input type="checkbox" id="enabled" aria-label="Auto-tracking"><span></span>
     </label>
-  </div>
+  </header>
 
   <main>
     <section id="setup" class="card hidden">
+      <div class="orb" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/></svg>
+      </div>
       <b>Finish setup</b>
       <p class="muted">Add your tracking server URL and API key so the extension can track your emails.</p>
       <button class="btn primary" id="open-settings">Open settings</button>
@@ -23,33 +27,49 @@
 
     <section id="main" class="hidden">
       <div class="stats">
-        <div><b id="s-tracked">–</b><span>Tracked</span></div>
-        <div><b id="s-opened">–</b><span>Opened</span></div>
-        <div><b id="s-rate">–</b><span>Open rate</span></div>
+        <div class="t-sent">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/></svg>
+          <b id="s-tracked">–</b><span>Tracked</span>
+        </div>
+        <div class="t-open">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <b id="s-opened">–</b><span>Opened</span>
+        </div>
+        <div class="t-rate">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+          <b id="s-rate">–</b><span>Open rate</span>
+        </div>
       </div>
-      <ul class="list" id="list"><li><span class="empty">Loading…</span></li></ul>
+      <h2 class="section-title">Recent activity</h2>
+      <ul class="list" id="list"><li class="loading"><span class="empty">Loading…</span></li></ul>
       <p class="note" id="msg"></p>
 
       <details class="card manual" id="manual">
-        <summary>Track an email manually</summary>
+        <summary>
+          <span class="s-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+          <span>Track an email manually</span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
         <p class="note">Use this if automatic tracking didn't work. Copy the pixel, then paste it at the end of your email before you send.</p>
         <label class="field" for="m-to">To</label>
         <input type="text" id="m-to" placeholder="name@company.com">
         <label class="field" for="m-subject">Subject</label>
         <input type="text" id="m-subject" placeholder="Email subject">
-        <div class="row" style="margin-top:10px"><button class="btn primary" id="m-copy">Copy tracking pixel</button></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="m-copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Copy tracking pixel</button>
+        </div>
         <p class="note" id="m-msg"></p>
       </details>
     </section>
   </main>
 
-  <div class="bar foot">
-    <button class="btn primary" id="dash">Open dashboard</button>
+  <footer class="bar foot">
+    <button class="btn primary" id="dash"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Open dashboard<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
     <div class="row">
-      <button class="btn" id="refresh">Refresh</button>
-      <button class="btn ghost" id="settings">Settings</button>
+      <button class="btn" id="refresh"><svg class="i-refresh" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v5h-5"/></svg>Refresh</button>
+      <button class="btn ghost" id="settings"><svg class="i-gear" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</button>
     </div>
-  </div>
+  </footer>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

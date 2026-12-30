@@ -11,6 +11,7 @@
  *          ?soft=1              hide it instead (comes back by itself if a real open arrives)
  *   GET    /api/events?after=N  new opens, for notifications (needs API key)
  *   POST   /api/replies         mark an email as replied to   (needs API key)
+ *   POST   /api/selfview        'I am looking at these emails' - opens right now don't count (needs API key)
  */
 
 // 1x1 transparent GIF
@@ -19,6 +20,7 @@ const PIXEL_GIF = Uint8Array.from(
   (c) => c.charCodeAt(0),
 );
 
+const SELF_WINDOW_MS = 45 * 1000; // opens around the time YOU view your own sent email (e.g. Gmail's image proxy) don't count
 const AUTO_WINDOW_MS = 60 * 1000; // opens within 60s of sending = spam scanner / prefetch, not a person
 const DEDUPE_MS = 10 * 1000; // same device loading the pixel twice in 10s counts once
 const HOT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -85,15 +87,18 @@ async function recordOpen(request, env, id) {
   if (dup) return;
   const client = clientFromUA(ua);
   const cf = request.cf || {};
+  const selfView = await env.DB.prepare("SELECT 1 FROM selfviews WHERE email_id = ? AND at > ? LIMIT 1")
+    .bind(id, now - SELF_WINDOW_MS)
+    .first();
   // Gmail/Yahoo/Apple load images through their own servers, so their location is not the reader's.
   const proxied = PROXY_CLIENTS.has(client);
   await env.DB.prepare(
-    "INSERT INTO opens (email_id, opened_at, client, country, city, ua, fp) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO opens (email_id, opened_at, client, country, city, ua, fp, self) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
   )
-    .bind(id, now, client, proxied ? null : cf.country || null, proxied ? null : cf.city || null, ua, fp)
+    .bind(id, now, client, proxied ? null : cf.country || null, proxied ? null : cf.city || null, ua, fp, selfView ? 1 : 0)
     .run();
   // An email hidden as "probably not sent" that gets a real open was sent after all: show it again.
-  if (!BOT_UA.test(ua)) {
+  if (!BOT_UA.test(ua) && !selfView) {
     await env.DB.prepare("UPDATE emails SET hidden = 0 WHERE id = ? AND hidden = 1 AND sent_at < ?")
       .bind(id, now - AUTO_WINDOW_MS)
       .run();
@@ -128,6 +133,22 @@ async function api(request, env, url) {
     return json({ ok: true, id: body.id });
   }
 
+  if (pathname === "/api/selfview" && method === "POST") {
+    const body = await request.json().catch(() => null);
+    const ids = (body && Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => ID_RE.test(x)).slice(0, 20);
+    const now = Date.now();
+    if (ids.length) {
+      await db.batch(
+        ids.flatMap((id) => [
+          db.prepare("INSERT INTO selfviews (email_id, at) VALUES (?, ?)").bind(id, now),
+          db.prepare("UPDATE opens SET self = 1 WHERE email_id = ? AND opened_at > ?").bind(id, now - SELF_WINDOW_MS),
+        ]),
+      );
+      await db.prepare("DELETE FROM selfviews WHERE at < ?").bind(now - 24 * 3600 * 1000).run();
+    }
+    return json({ ok: true, count: ids.length });
+  }
+
   if (pathname === "/api/replies" && method === "POST") {
     const body = await request.json().catch(() => null);
     if (!body || !ID_RE.test(String(body.emailId || ""))) return json({ error: "Invalid email id." }, 400);
@@ -154,7 +175,7 @@ async function api(request, env, url) {
       .all();
     const { results: opens } = await db
       .prepare(
-        `SELECT email_id, opened_at, client, country, city, ua FROM opens
+        `SELECT email_id, opened_at, client, country, city, ua, self FROM opens
          WHERE email_id IN (SELECT id FROM emails WHERE hidden = 0 ORDER BY sent_at DESC LIMIT ?)`,
       )
       .bind(limit)
@@ -171,7 +192,7 @@ async function api(request, env, url) {
       .first();
     if (!e) return json({ error: "Not found" }, 404);
     const { results: opens } = await db
-      .prepare("SELECT id, opened_at, client, country, city, ua FROM opens WHERE email_id = ? ORDER BY opened_at DESC")
+      .prepare("SELECT id, opened_at, client, country, city, ua, self FROM opens WHERE email_id = ? ORDER BY opened_at DESC")
       .bind(one[1])
       .all();
     return json({
@@ -181,6 +202,7 @@ async function api(request, env, url) {
         client: o.client,
         place: place(o),
         auto: isAuto(o, e.sent_at),
+        self: !!o.self,
         ua: o.ua,
       })),
     });
@@ -208,7 +230,7 @@ async function api(request, env, url) {
     const afterId = parseInt(after, 10) || 0;
     const { results: rows } = await db
       .prepare(
-        `SELECT o.id, o.email_id, o.opened_at, o.client, o.country, o.city, o.ua, e.subject, e.recipients, e.sent_at
+        `SELECT o.id, o.email_id, o.opened_at, o.client, o.country, o.city, o.ua, o.self, e.subject, e.recipients, e.sent_at
          FROM opens o JOIN emails e ON e.id = o.email_id AND e.hidden = 0
          WHERE o.id > ? ORDER BY o.id ASC LIMIT 50`,
       )
@@ -221,7 +243,7 @@ async function api(request, env, url) {
     if (ids.length) {
       const marks = ids.map(() => "?").join(",");
       ({ results: recent } = await db
-        .prepare(`SELECT o.email_id, o.opened_at, o.ua, e.sent_at FROM opens o JOIN emails e ON e.id = o.email_id
+        .prepare(`SELECT o.email_id, o.opened_at, o.ua, o.self, e.sent_at FROM opens o JOIN emails e ON e.id = o.email_id
                   WHERE o.opened_at > ? AND o.email_id IN (${marks})`)
         .bind(Date.now() - 2 * HOT_WINDOW_MS, ...ids)
         .all());
@@ -255,6 +277,7 @@ async function api(request, env, url) {
 /* ---------------- helpers ---------------- */
 
 function isAuto(o, sentAt) {
+  if (o.self) return true;
   if (BOT_UA.test(o.ua || "")) return true;
   if (sentAt != null && o.opened_at - sentAt < AUTO_WINDOW_MS) return true;
   return false;
@@ -327,16 +350,19 @@ function ensureSchema(db) {
              id INTEGER PRIMARY KEY AUTOINCREMENT,
              email_id TEXT NOT NULL,
              opened_at INTEGER NOT NULL,
-             client TEXT, country TEXT, city TEXT, ua TEXT, fp TEXT)`,
+             client TEXT, country TEXT, city TEXT, ua TEXT, fp TEXT, self INTEGER NOT NULL DEFAULT 0)`,
         ),
         db.prepare("CREATE INDEX IF NOT EXISTS idx_opens_email ON opens (email_id, opened_at)"),
         db.prepare("CREATE INDEX IF NOT EXISTS idx_emails_sent ON emails (sent_at)"),
+        db.prepare("CREATE TABLE IF NOT EXISTS selfviews (email_id TEXT NOT NULL, at INTEGER NOT NULL)"),
+        db.prepare("CREATE INDEX IF NOT EXISTS idx_selfviews ON selfviews (email_id, at)"),
       ])
       .then(async () => {
         // Databases made by an older version: add the reply columns (errors mean they exist already).
         for (const col of ["reply_at INTEGER", "reply_from TEXT", "reply_auto INTEGER NOT NULL DEFAULT 0"]) {
           await db.prepare(`ALTER TABLE emails ADD COLUMN ${col}`).run().catch(() => {});
         }
+        await db.prepare("ALTER TABLE opens ADD COLUMN self INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
       })
       .catch((e) => {
         schemaReady = null;

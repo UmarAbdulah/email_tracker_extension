@@ -122,13 +122,14 @@ async function api(request, env, url) {
     if (!Number.isFinite(sentAt) || Math.abs(now - sentAt) > 7 * 24 * 3600 * 1000) sentAt = now;
     const recipients = String(body.recipients ?? "").slice(0, 1000);
     const subject = String(body.subject ?? "").slice(0, 300);
+    const source = ["gmail", "hostinger"].includes(body.source) ? body.source : null;
     await db
       .prepare(
-        `INSERT INTO emails (id, recipients, subject, sent_at, created_at) VALUES (?, ?, ?, ?, ?)
+        `INSERT INTO emails (id, recipients, subject, sent_at, created_at, source) VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET recipients = excluded.recipients, subject = excluded.subject,
-           sent_at = excluded.sent_at, hidden = 0`,
+           sent_at = excluded.sent_at, hidden = 0, source = COALESCE(excluded.source, emails.source)`,
       )
-      .bind(body.id, recipients, subject, sentAt, now)
+      .bind(body.id, recipients, subject, sentAt, now, source)
       .run();
     return json({ ok: true, id: body.id });
   }
@@ -170,7 +171,7 @@ async function api(request, env, url) {
   if (pathname === "/api/emails" && method === "GET") {
     const limit = clamp(parseInt(url.searchParams.get("limit") || "200", 10), 1, 1000);
     const { results: emails } = await db
-      .prepare("SELECT id, recipients, subject, sent_at, reply_at, reply_from, reply_auto FROM emails WHERE hidden = 0 ORDER BY sent_at DESC LIMIT ?")
+      .prepare("SELECT id, recipients, subject, sent_at, reply_at, reply_from, reply_auto, source FROM emails WHERE hidden = 0 ORDER BY sent_at DESC LIMIT ?")
       .bind(limit)
       .all();
     const { results: opens } = await db
@@ -187,7 +188,7 @@ async function api(request, env, url) {
   const one = pathname.match(/^\/api\/emails\/([A-Za-z0-9_-]{12,64})$/);
   if (one && method === "GET") {
     const e = await db
-      .prepare("SELECT id, recipients, subject, sent_at, reply_at, reply_from, reply_auto FROM emails WHERE id = ? AND hidden = 0")
+      .prepare("SELECT id, recipients, subject, sent_at, reply_at, reply_from, reply_auto, source FROM emails WHERE id = ? AND hidden = 0")
       .bind(one[1])
       .first();
     if (!e) return json({ error: "Not found" }, 404);
@@ -307,6 +308,7 @@ function summarize(e, opens) {
     replyAt: e.reply_at || null,
     replyFrom: e.reply_from || null,
     replyAuto: !!e.reply_auto,
+    source: e.source || "hostinger", // emails from before this existed were all sent from Hostinger
   };
 }
 
@@ -343,7 +345,7 @@ function ensureSchema(db) {
              sent_at INTEGER NOT NULL,
              created_at INTEGER NOT NULL,
              hidden INTEGER NOT NULL DEFAULT 0,
-             reply_at INTEGER, reply_from TEXT, reply_auto INTEGER NOT NULL DEFAULT 0)`,
+             reply_at INTEGER, reply_from TEXT, reply_auto INTEGER NOT NULL DEFAULT 0, source TEXT)`,
         ),
         db.prepare(
           `CREATE TABLE IF NOT EXISTS opens (
@@ -359,7 +361,7 @@ function ensureSchema(db) {
       ])
       .then(async () => {
         // Databases made by an older version: add the reply columns (errors mean they exist already).
-        for (const col of ["reply_at INTEGER", "reply_from TEXT", "reply_auto INTEGER NOT NULL DEFAULT 0"]) {
+        for (const col of ["reply_at INTEGER", "reply_from TEXT", "reply_auto INTEGER NOT NULL DEFAULT 0", "source TEXT"]) {
           await db.prepare(`ALTER TABLE emails ADD COLUMN ${col}`).run().catch(() => {});
         }
         await db.prepare("ALTER TABLE opens ADD COLUMN self INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
